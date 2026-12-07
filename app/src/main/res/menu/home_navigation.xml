@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_home"
+        android:icon="@drawable/ic_home"
+        android:title="Acasă" />
+    <item
+        android:id="@+id/nav_categorii"
+        android:icon="@drawable/ic_categorii"
+        android:title="Categorii" />
+    <item
+        android:id="@+id/nav_cuvinte"
+        android:icon="@drawable/ic_cuvinte"
+        android:title="Cuvinte" />
+    <item
+        android:id="@+id/nav_quiz"
+        android:icon="@drawable/ic_quiz"
+        android:title="Quiz" />
+</menu>
