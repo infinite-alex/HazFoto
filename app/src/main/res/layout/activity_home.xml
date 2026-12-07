@@ -48,13 +48,9 @@
             android:text="¡Hola! Bine ai venit în HazFoto"
             android:textSize="20sp" />
 
-        <TextView
+        <include
             android:id="@+id/categoriiContent"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:text="Categorii (în curând)"
-            android:textSize="20sp"
+            layout="@layout/content_categorii"
             android:visibility="gone" />
     </FrameLayout>
 
