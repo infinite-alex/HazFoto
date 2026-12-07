@@ -12,7 +12,7 @@ public class User{
     @PrimaryKey(autoGenerate = true)
     public long id;
 
-    @NonNull  public String email;
+    @NonNull public String email;
     @NonNull public String passwordHash;
     @NonNull public String salt;
 
