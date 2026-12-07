@@ -1,5 +1,6 @@
 package com.example.hazfoto;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
@@ -64,6 +65,10 @@ public class SignUpActivity extends AppCompatActivity {
                 }
                 else {
                     Toast.makeText(this, "Contul a fost creat cu succes!", Toast.LENGTH_SHORT).show();
+                    Intent intent = new Intent(this, HomeActivity.class);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(intent);
+                    finish();
                 }
             });
         }).start();
