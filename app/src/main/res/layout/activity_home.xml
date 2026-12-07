@@ -52,6 +52,10 @@
             android:id="@+id/categoriiContent"
             layout="@layout/content_categorii"
             android:visibility="gone" />
+        <include
+            android:id="@+id/cuvinteContent"
+            layout="@layout/content_cuvinte"
+            android:visibility="gone" />
     </FrameLayout>
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
