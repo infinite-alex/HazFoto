@@ -21,11 +21,16 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.hazfoto.data.AppDatabase;
 import com.example.hazfoto.data.Categorie;
+import com.example.hazfoto.data.Cuvant;
 import com.example.hazfoto.data.CuvantCuCategorie;
+import com.example.hazfoto.data.IncercareCuCategorie;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 public class HomeActivity extends AppCompatActivity {
 
@@ -48,7 +53,16 @@ public class HomeActivity extends AppCompatActivity {
     private ArrayAdapter<String> adaptorCuvinte;
     private List<CuvantCuCategorie> cuvinte = new ArrayList<>();
     private long idCuvantSelectat = 0;
-
+    private View quizContent;
+    private Spinner spinnerQuiz;
+    private TextView tvCuvantQuiz;
+    private TextView tvScor;
+    private TextView tvIstoric;
+    private EditText raspuns;
+    private List<Cuvant> cuvinteQuiz = new ArrayList<>();
+    private int indexQuiz = 0;
+    private int scorQuiz = 0;
+    private long categorieQuiz = 0;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -76,6 +90,19 @@ public class HomeActivity extends AppCompatActivity {
         Button btnModificaCuvant = findViewById(R.id.btnModificaCuvant);
         Button btnStergeCuvant = findViewById(R.id.btnStergeCuvant);
 
+        Button btnStartQuiz = findViewById(R.id.btnStartQuiz);
+        Button btnVerifica = findViewById(R.id.btnVerifica);
+        quizContent = findViewById(R.id.quizContent);
+        spinnerQuiz = findViewById(R.id.spinnerQuiz);
+        tvCuvantQuiz = findViewById(R.id.tvCuvantQuiz);
+        tvScor = findViewById(R.id.tvScor);
+        tvIstoric = findViewById(R.id.tvIstoric);
+        raspuns= findViewById(R.id.raspuns);
+
+
+        btnStartQuiz.setOnClickListener(v -> startQuiz());
+        btnVerifica.setOnClickListener(v -> verifica());
+
         adaptor = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, new ArrayList<>());
         listaCategorii.setAdapter(adaptor);
         adaptorSpinner = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, new ArrayList<>());
@@ -83,6 +110,7 @@ public class HomeActivity extends AppCompatActivity {
         spinnerCategorie.setAdapter(adaptorSpinner);
         adaptorCuvinte = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, new ArrayList<>());
         listaCuvinte.setAdapter(adaptorCuvinte);
+        spinnerQuiz.setAdapter(adaptorSpinner);
 
         listaCategorii.setOnItemClickListener((parinte, rand, pozitie, idRand) -> {
             Categorie c = categorii.get(pozitie);
@@ -123,12 +151,14 @@ public class HomeActivity extends AppCompatActivity {
                 homeContent.setVisibility(View.VISIBLE);
                 categoriiContent.setVisibility(View.GONE);
                 cuvinteContent.setVisibility(View.GONE);
+                quizContent.setVisibility(View.GONE);
             }
             else if (id == R.id.nav_categorii) {
                 incarcaCategorii();
                 categoriiContent.setVisibility(View.VISIBLE);
                 homeContent.setVisibility(View.GONE);
                 cuvinteContent.setVisibility(View.GONE);
+                quizContent.setVisibility(View.GONE);
             }
             else if (id == R.id.nav_cuvinte) {
                 incarcaSpinner();
@@ -136,6 +166,16 @@ public class HomeActivity extends AppCompatActivity {
                 cuvinteContent.setVisibility(View.VISIBLE);
                 categoriiContent.setVisibility(View.GONE);
                 homeContent.setVisibility(View.GONE);
+                quizContent.setVisibility(View.GONE);
+
+            }
+            else if (id == R.id.nav_quiz) {
+                incarcaSpinner();
+                incarcaIstoric();
+                cuvinteContent.setVisibility(View.GONE);
+                categoriiContent.setVisibility(View.GONE);
+                homeContent.setVisibility(View.GONE);
+                quizContent.setVisibility(View.VISIBLE);
             }
             return true;
         });
@@ -336,5 +376,81 @@ public class HomeActivity extends AppCompatActivity {
         cuvantRomana.setError(null);
         cuvantSpaniola.setError(null);
         idCuvantSelectat = 0;
+    }
+    private void startQuiz() {
+        int poz = spinnerQuiz.getSelectedItemPosition();
+        if (poz == Spinner.INVALID_POSITION || poz >= categoriiSpinner.size()) {
+            Toast.makeText(this, "Adaugă întâi o categorie", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        categorieQuiz = categoriiSpinner.get(poz).id;
+        new Thread(() -> {
+            List<Cuvant> rezultat = AppDatabase.getInstance(this).cuvantDao().quiz(categorieQuiz);
+            runOnUiThread(() -> {
+                if (rezultat.isEmpty()) {
+                    Toast.makeText(this, "Categoria nu are cuvinte", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                cuvinteQuiz = rezultat;
+                indexQuiz = 0;
+                scorQuiz = 0;
+                arataCuvant();
+            });
+        }).start();
+    }
+    private void arataCuvant(){
+        Cuvant cuvant = cuvinteQuiz.get(indexQuiz);
+        tvCuvantQuiz.setText(cuvant.romana);
+        tvScor.setText("Scor: " + scorQuiz + " / " + cuvinteQuiz.size());
+        raspuns.setText("");
+    }
+    private void verifica(){
+        if( cuvinteQuiz.isEmpty() || indexQuiz >= cuvinteQuiz.size()){
+            Toast.makeText(this, "Apasa Start", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String r = raspuns.getText().toString().trim();
+        Cuvant cuvant = cuvinteQuiz.get(indexQuiz);
+        if(r.equalsIgnoreCase(cuvant.spaniola)){
+            scorQuiz++;
+            Toast.makeText(this, "Corect! ✓", Toast.LENGTH_SHORT).show();
+        }
+        else{
+            Toast.makeText(this, "Greșit: "+ cuvant.spaniola, Toast.LENGTH_SHORT).show();
+        }
+        indexQuiz++;
+        if (indexQuiz < cuvinteQuiz.size()){
+            arataCuvant();
+        }
+        else {
+            terminaQuiz();
+        }
+    }
+    private void incarcaIstoric() {
+        new Thread(() -> {
+            List<IncercareCuCategorie> rezultat = AppDatabase.getInstance(this).incercareDao().incercucat();
+            runOnUiThread(() -> {
+                SimpleDateFormat format = new SimpleDateFormat("d MMM, HH:mm", new Locale("ro"));
+                StringBuilder text = new StringBuilder();
+                for (IncercareCuCategorie i : rezultat) {
+                    text.append(format.format(new Date(i.data)))
+                            .append(" · ").append(i.numeCategorie)
+                            .append(" · ").append(i.scor).append("/").append(i.total)
+                            .append("\n");
+                }
+                tvIstoric.setText(text.toString());
+            });
+        }).start();
+    }
+    private void terminaQuiz(){
+        tvCuvantQuiz.setText("Gata! 🎉");
+        tvScor.setText("Scor final: " + scorQuiz + " / " + cuvinteQuiz.size());
+        long acum = System.currentTimeMillis();
+        new Thread(() -> {
+            AppDatabase.getInstance(this).incercareDao().adaugaIncercare(categorieQuiz, scorQuiz, cuvinteQuiz.size(), acum);
+            runOnUiThread(() -> {
+                incarcaIstoric();
+            });
+        }).start();
     }
 }
